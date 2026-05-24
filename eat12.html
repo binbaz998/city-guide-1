@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0a;
+      --text: #f5f2eb;
+      --muted: #9a958a;
+      --border: #2a2a28;
+      --surface: #141413;
+      --accent: #e8c547;
+      --radius: 12px;
+      --thumb: 56px;
+    }
+
+    html { -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100dvh;
+    }
+
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding-bottom: 2rem;
+    }
+
+    .page-header {
+      padding: 1.25rem 1rem 0.5rem;
+    }
+
+    .page-header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .page-header p {
+      margin-top: 0.25rem;
+      font-size: 0.8125rem;
+      color: var(--muted);
+    }
+
+    /* Sticky toolbar */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 0.5rem 1rem 0.75rem;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .search-box {
+      position: relative;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 0.875rem;
+      top: 50%;
+      width: 1rem;
+      height: 1rem;
+      color: var(--muted);
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    #search-input {
+      width: 100%;
+      padding: 0.75rem 0.875rem 0.75rem 2.5rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.9375rem;
+      outline: none;
+    }
+
+    #search-input:focus { border-color: #555550; }
+    #search-input::placeholder { color: var(--muted); }
+    #search-input:disabled { opacity: 0.5; }
+
+    .toolbar-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      margin-top: 0.625rem;
+    }
+
+    #sort-select {
+      flex: 1;
+      padding: 0.5rem 2rem 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.8125rem;
+      appearance: none;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%239a958a' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.65rem center;
+    }
+
+    #sort-select:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .result-count {
+      font-size: 0.75rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* Vibe filters */
+    .vibe-scroll {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding: 0.625rem 1rem;
+      scrollbar-width: none;
+    }
+
+    .vibe-scroll::-webkit-scrollbar { display: none; }
+
+    .vibe-btn {
+      flex-shrink: 0;
+      width: 2.75rem;
+      height: 2.75rem;
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      background: var(--surface);
+      font-size: 1.2rem;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+
+    .vibe-btn:active { transform: scale(0.94); }
+
+    .vibe-btn.is-active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .vibe-btn.vibe-all {
+      font-size: 0.625rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    /* Sections */
+    .section-title {
+      padding: 0.75rem 1rem 0.35rem;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .list { list-style: none; }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .list-item:active { background: var(--surface); }
+
+    .thumb {
+      width: var(--thumb);
+      height: var(--thumb);
+      flex-shrink: 0;
+      border-radius: 8px;
+      object-fit: cover;
+      background: var(--surface);
+    }
+
+    .thumb-fallback {
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      color: var(--muted);
+    }
+
+    .item-main { flex: 1; min-width: 0; }
+
+    .item-name {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .item-meta {
+      margin-top: 0.15rem;
+      font-size: 0.8125rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .item-meta .rating-val {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .chevron {
+      flex-shrink: 0;
+      width: 1.125rem;
+      height: 1.125rem;
+      color: var(--muted);
+      opacity: 0.55;
+    }
+
+    /* Skeleton */
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .sk {
+      background: linear-gradient(90deg, #1a1a18 25%, #262624 50%, #1a1a18 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.15s ease-in-out infinite;
+      border-radius: 6px;
+    }
+
+    .skeleton-item {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+      pointer-events: none;
+    }
+
+    .sk-thumb {
+      width: var(--thumb);
+      height: var(--thumb);
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .sk-lines { flex: 1; padding-top: 0.35rem; }
+
+    .sk-line {
+      height: 0.7rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .sk-line.w80 { width: 80%; }
+    .sk-line.w50 { width: 50%; }
+
+    /* States */
+    .hidden { display: none !important; }
+
+    .empty-state,
+    .error-state {
+      margin: 2rem 1rem;
+      padding: 1.5rem;
+      text-align: center;
+      border-radius: var(--radius);
+      font-size: 0.9375rem;
+      color: var(--muted);
+    }
+
+    .error-state {
+      color: #e8a8a8;
+      background: #1c1212;
+      border: 1px solid #4a2a2a;
+    }
+
+    .error-state button {
+      margin-top: 0.875rem;
+      padding: 0.5rem 1rem;
+      border: 1px solid #5a3535;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="page-header">
+      <h1>Eat</h1>
+      <p>Restaurants &amp; spots</p>
+    </header>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3-3"></path>
+        </svg>
+        <input id="search-input" type="search" placeholder="Search restaurants…" autocomplete="off" disabled>
+      </div>
+      <div class="toolbar-row">
+        <select id="sort-select" disabled aria-label="Sort restaurants">
+          <option value="default">Top picks first</option>
+          <option value="rating-desc">Rating (high → low)</option>
+          <option value="rating-asc">Rating (low → high)</option>
+          <option value="name-asc">Name (A → Z)</option>
+          <option value="name-desc">Name (Z → A)</option>
+          <option value="cuisine-asc">Cuisine (A → Z)</option>
+          <option value="cuisine-desc">Cuisine (Z → A)</option>
+        </select>
+        <span id="result-count" class="result-count">—</span>
+      </div>
+    </div>
+
+    <div id="vibe-bar" class="vibe-scroll hidden" role="toolbar" aria-label="Filter by vibe"></div>
+
+    <div id="error-state" class="error-state hidden" role="alert"></div>
+
+    <div id="loading-state" aria-busy="true" aria-label="Loading">
+      <div class="skeleton-item"><div class="sk sk-thumb"></div><div class="sk-lines"><div class="sk sk-line w80"></div><div class="sk sk-line w50"></div></div></div>
+      <div class="skeleton-item"><div class="sk sk-thumb"></div><div class="sk-lines"><div class="sk sk-line w80"></div><div class="sk sk-line w50"></div></div></div>
+      <div class="skeleton-item"><div class="sk sk-thumb"></div><div class="sk-lines"><div class="sk sk-line w80"></div><div class="sk sk-line w50"></div></div></div>
+      <div class="skeleton-item"><div class="sk sk-thumb"></div><div class="sk-lines"><div class="sk sk-line w80"></div><div class="sk sk-line w50"></div></div></div>
+      <div class="skeleton-item"><div class="sk sk-thumb"></div><div class="sk-lines"><div class="sk sk-line w80"></div><div class="sk sk-line w50"></div></div></div>
+    </div>
+
+    <main id="main-content" class="hidden">
+      <section id="top-picks-section" class="hidden">
+        <h2 class="section-title">Top picks</h2>
+        <ul id="top-picks-list" class="list"></ul>
+      </section>
+      <section id="all-section">
+        <h2 id="all-section-title" class="section-title hidden">All places</h2>
+        <ul id="restaurant-list" class="list"></ul>
+      </section>
+      <p id="empty-state" class="empty-state hidden">No restaurants match your search or filters.</p>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const API_URL = 'https://ylist-api.ymanoukian.workers.dev/api/eat';
+      const PAGE_SIZE = 18;
+      const SCROLL_SKELETON_MS = 350;
+      const SCROLL_LOAD_THRESHOLD = 240;
+
+      const emojiSegmenter = typeof Intl !== 'undefined' && Intl.Segmenter
+        ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+        : null;
+
+      const els = {
+        search: document.getElementById('search-input'),
+        sort: document.getElementById('sort-select'),
+        count: document.getElementById('result-count'),
+        vibeBar: document.getElementById('vibe-bar'),
+        loading: document.getElementById('loading-state'),
+        main: document.getElementById('main-content'),
+        error: document.getElementById('error-state'),
+        topSection: document.getElementById('top-picks-section'),
+        topList: document.getElementById('top-picks-list'),
+        allSection: document.getElementById('all-section'),
+        allTitle: document.getElementById('all-section-title'),
+        list: document.getElementById('restaurant-list'),
+        empty: document.getElementById('empty-state'),
+      };
+
+      const app = {
+        records: [],
+        query: '',
+        sortKey: 'default',
+        activeVibe: null,
+        filteredTopPicks: [],
+        filteredOthers: [],
+        visibleCount: PAGE_SIZE,
+        isLoadingMore: false,
+        scrollLoader: null,
+        scrollListenerAttached: false,
+      };
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getCuisine(record) {
+        return String(record.cuisine ?? record.status ?? '').trim();
+      }
+
+      function isEmojiGrapheme(grapheme) {
+        return /[\p{Extended_Pictographic}\p{Emoji_Presentation}]/u.test(grapheme);
+      }
+
+      function extractEmojisFromString(str) {
+        const input = String(str || '').trim();
+        if (!input) return [];
+
+        const emojis = [];
+        const chunks = input.split(/\s+/).filter(Boolean);
+
+        chunks.forEach(function (chunk) {
+          if (emojiSegmenter) {
+            for (const part of emojiSegmenter.segment(chunk)) {
+              const grapheme = part.segment;
+              if (grapheme && isEmojiGrapheme(grapheme)) {
+                emojis.push(grapheme);
+              }
+            }
+          } else {
+            const regex = /(?:\p{Extended_Pictographic}\uFE0F?)(?:\u200D(?:\p{Extended_Pictographic}\uFE0F?))*/gu;
+            let match;
+            while ((match = regex.exec(chunk)) !== null) {
+              emojis.push(match[0]);
+            }
+          }
+        });
+
+        return emojis;
+      }
+
+      function parseVibesArray(rawVibes) {
+        const unique = new Set();
+
+        if (!Array.isArray(rawVibes)) return [];
+
+        rawVibes.forEach(function (entry) {
+          if (entry == null || entry === '') return;
+
+          extractEmojisFromString(entry).forEach(function (emoji) {
+            unique.add(emoji);
+          });
+        });
+
+        return Array.from(unique);
+      }
+
+      function normalizeRecord(record) {
+        return {
+          ...record,
+          vibes: parseVibesArray(record.vibes),
+          topPick: Boolean(record.topPick),
+        };
+      }
+
+      function getUniqueVibes(records) {
+        const set = new Set();
+
+        records.forEach(function (r) {
+          r.vibes.forEach(function (emoji) {
+            set.add(emoji);
+          });
+        });
+
+        return Array.from(set).sort(function (a, b) {
+          return a.localeCompare(b, undefined, { sensitivity: 'base' });
+        });
+      }
+
+      function matchesSearch(record, query) {
+        if (!query) return true;
+        const blob = [
+          record.name,
+          getCuisine(record),
+          record.neighborhood,
+          record.city,
+          record.price,
+          record.notes,
+          record.address,
+        ].filter(Boolean).join(' ').toLowerCase();
+        return blob.includes(query);
+      }
+
+      function matchesVibe(record, vibe) {
+        if (!vibe) return true;
+        return record.vibes.indexOf(vibe) !== -1;
+      }
+
+      function compareRecords(a, b) {
+        if (a.topPick !== b.topPick) return a.topPick ? -1 : 1;
+
+        const sortKey = app.sortKey;
+
+        if (sortKey === 'rating-desc') {
+          const ra = a.rating == null ? -Infinity : Number(a.rating);
+          const rb = b.rating == null ? -Infinity : Number(b.rating);
+          if (rb !== ra) return rb - ra;
+        } else if (sortKey === 'rating-asc') {
+          const ra = a.rating == null ? Infinity : Number(a.rating);
+          const rb = b.rating == null ? Infinity : Number(b.rating);
+          if (ra !== rb) return ra - rb;
+        } else if (sortKey === 'name-asc') {
+          return String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base' });
+        } else if (sortKey === 'name-desc') {
+          return String(b.name || '').localeCompare(String(a.name || ''), undefined, { sensitivity: 'base' });
+        } else if (sortKey === 'cuisine-asc') {
+          const c = getCuisine(a).localeCompare(getCuisine(b), undefined, { sensitivity: 'base' });
+          if (c !== 0) return c;
+        } else if (sortKey === 'cuisine-desc') {
+          const c = getCuisine(b).localeCompare(getCuisine(a), undefined, { sensitivity: 'base' });
+          if (c !== 0) return c;
+        }
+
+        return String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base' });
+      }
+
+      function getFilteredRecords() {
+        const q = app.query.trim().toLowerCase();
+        return app.records
+          .filter(function (r) { return matchesSearch(r, q) && matchesVibe(r, app.activeVibe); })
+          .sort(compareRecords);
+      }
+
+      function buildMetaLine(record) {
+        const parts = [
+          getCuisine(record) || null,
+          record.neighborhood || null,
+          record.city || null,
+          record.price || null,
+        ].filter(Boolean);
+
+        let html = escapeHtml(parts.join(' · ') || '—');
+
+        if (record.rating != null && record.rating !== '') {
+          const ratingText = '★ ' + Number(record.rating).toFixed(1);
+          html += parts.length ? ' · <span class="rating-val">' + ratingText + '</span>' : '<span class="rating-val">' + ratingText + '</span>';
+        }
+
+        return html;
+      }
+
+      function buildThumbnail(record) {
+        if (record.image) {
+          return '<img class="thumb" src="' + escapeHtml(record.image) + '" alt="" width="56" height="56" loading="lazy">';
+        }
+        const emoji = record.vibes[0] || '\uD83C\uDF7D';
+        return '<div class="thumb thumb-fallback" aria-hidden="true">' + escapeHtml(emoji) + '</div>';
+      }
+
+      function buildRowHtml(record) {
+        const link = record.mapsUrl || record.website || '';
+        const dataUrl = link ? ' data-url="' + escapeHtml(link) + '"' : '';
+        return (
+          '<li class="list-item" tabindex="0" role="button"' + dataUrl + ' data-id="' + escapeHtml(record.id) + '">' +
+            buildThumbnail(record) +
+            '<div class="item-main">' +
+              '<div class="item-name">' + escapeHtml(record.name || 'Untitled') + '</div>' +
+              '<div class="item-meta">' + buildMetaLine(record) + '</div>' +
+            '</div>' +
+            '<svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' +
+              '<path d="M9 18l6-6-6-6"></path>' +
+            '</svg>' +
+          '</li>'
+        );
+      }
+
+      function renderVibeFilters(vibes) {
+        if (!vibes.length) {
+          els.vibeBar.classList.add('hidden');
+          els.vibeBar.innerHTML = '';
+          return;
+        }
+
+        els.vibeBar.classList.remove('hidden');
+
+        let html = '<button type="button" class="vibe-btn vibe-all' + (app.activeVibe ? '' : ' is-active') + '" data-vibe="">ALL</button>';
+        vibes.forEach(function (vibe) {
+          const active = app.activeVibe === vibe ? ' is-active' : '';
+          html += '<button type="button" class="vibe-btn' + active + '" data-vibe="' + escapeHtml(vibe) + '" title="' + escapeHtml(vibe) + '">' + vibe + '</button>';
+        });
+
+        els.vibeBar.innerHTML = html;
+
+        els.vibeBar.querySelectorAll('.vibe-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            if (btn.classList.contains('vibe-all')) {
+              app.activeVibe = null;
+            } else {
+              app.activeVibe = btn.textContent.trim();
+            }
+            renderVibeFilters(vibes);
+            renderList(true);
+          });
+        });
+      }
+
+      function rebuildFilteredLists() {
+        const filtered = getFilteredRecords();
+        app.filteredTopPicks = filtered.filter(function (r) { return r.topPick; });
+        app.filteredOthers = filtered.filter(function (r) { return !r.topPick; });
+        return filtered;
+      }
+
+      function getScrollLoader() {
+        if (app.scrollLoader) return app.scrollLoader;
+
+        const loader = document.createElement('div');
+        loader.setAttribute('aria-hidden', 'true');
+        loader.innerHTML =
+          '<div class="skeleton-item"><div class="sk sk-thumb"></div><div class="sk-lines"><div class="sk sk-line w80"></div><div class="sk sk-line w50"></div></div></div>' +
+          '<div class="skeleton-item"><div class="sk sk-thumb"></div><div class="sk-lines"><div class="sk sk-line w80"></div><div class="sk sk-line w50"></div></div></div>';
+
+        loader.classList.add('hidden');
+        els.allSection.appendChild(loader);
+        app.scrollLoader = loader;
+        return loader;
+      }
+
+      function hasMoreToLoad() {
+        return app.visibleCount < app.filteredOthers.length;
+      }
+
+      function isNearPageBottom() {
+        return (window.scrollY + window.innerHeight) >= (document.documentElement.scrollHeight - SCROLL_LOAD_THRESHOLD);
+      }
+
+      function showScrollSkeleton(show) {
+        const loader = getScrollLoader();
+        loader.classList.toggle('hidden', !show);
+      }
+
+      function appendRows(records) {
+        if (!records.length) return;
+
+        const fragment = document.createDocumentFragment();
+        const temp = document.createElement('ul');
+        temp.innerHTML = records.map(buildRowHtml).join('');
+        while (temp.firstChild) {
+          fragment.appendChild(temp.firstChild);
+        }
+        els.list.appendChild(fragment);
+      }
+
+      function renderTopPicks() {
+        if (app.filteredTopPicks.length) {
+          els.topSection.classList.remove('hidden');
+          els.topList.innerHTML = app.filteredTopPicks.map(buildRowHtml).join('');
+        } else {
+          els.topSection.classList.add('hidden');
+          els.topList.innerHTML = '';
+        }
+
+        if (app.filteredTopPicks.length && app.filteredOthers.length) {
+          els.allTitle.classList.remove('hidden');
+        } else {
+          els.allTitle.classList.add('hidden');
+        }
+      }
+
+      function renderVisibleOthers(resetList) {
+        const slice = app.filteredOthers.slice(0, app.visibleCount);
+
+        if (resetList) {
+          els.list.innerHTML = slice.map(buildRowHtml).join('');
+        } else {
+          const alreadyRendered = els.list.children.length;
+          if (slice.length > alreadyRendered) {
+            appendRows(slice.slice(alreadyRendered));
+          }
+        }
+      }
+
+      function onScrollNearBottom() {
+        if (app.isLoadingMore || !hasMoreToLoad()) return;
+        if (!isNearPageBottom()) return;
+        loadMoreRestaurants();
+      }
+
+      function setupInfiniteScroll() {
+        if (app.scrollListenerAttached) return;
+
+        window.addEventListener('scroll', onScrollNearBottom, { passive: true });
+        window.addEventListener('resize', onScrollNearBottom, { passive: true });
+        app.scrollListenerAttached = true;
+      }
+
+      function loadMoreRestaurants() {
+        if (app.isLoadingMore || !hasMoreToLoad()) return;
+
+        app.isLoadingMore = true;
+        showScrollSkeleton(true);
+
+        window.setTimeout(function () {
+          const previousCount = app.visibleCount;
+          app.visibleCount = Math.min(app.visibleCount + PAGE_SIZE, app.filteredOthers.length);
+          renderVisibleOthers(false);
+          showScrollSkeleton(false);
+          app.isLoadingMore = false;
+
+          if (hasMoreToLoad() && app.visibleCount > previousCount && isNearPageBottom()) {
+            window.requestAnimationFrame(onScrollNearBottom);
+          }
+        }, SCROLL_SKELETON_MS);
+      }
+
+      function renderList(resetPagination) {
+        const filtered = rebuildFilteredLists();
+        const totalCount = filtered.length;
+
+        els.count.textContent = String(totalCount);
+        els.empty.classList.toggle('hidden', totalCount > 0);
+
+        if (resetPagination) {
+          app.visibleCount = PAGE_SIZE;
+          app.isLoadingMore = false;
+          showScrollSkeleton(false);
+          window.scrollTo(0, 0);
+        }
+
+        renderTopPicks();
+        renderVisibleOthers(true);
+        setupInfiniteScroll();
+      }
+
+      function setLoading(isLoading) {
+        els.loading.classList.toggle('hidden', !isLoading);
+        els.main.classList.toggle('hidden', isLoading);
+        els.search.disabled = isLoading;
+        els.sort.disabled = isLoading;
+      }
+
+      function showError(message) {
+        els.error.classList.remove('hidden');
+        els.error.innerHTML = '<p>' + escapeHtml(message) + '</p><button type="button" id="retry-btn">Try again</button>';
+        document.getElementById('retry-btn').addEventListener('click', function () {
+          els.error.classList.add('hidden');
+          loadRestaurants();
+        });
+      }
+
+      async function loadRestaurants() {
+        setLoading(true);
+        els.error.classList.add('hidden');
+
+        try {
+          const response = await fetch(API_URL);
+
+          if (!response.ok) {
+            throw new Error('Could not load data (HTTP ' + response.status + ').');
+          }
+
+          const payload = await response.json();
+
+          if (!payload || !Array.isArray(payload.records)) {
+            throw new Error('Unexpected API response format.');
+          }
+
+          app.records = payload.records.map(normalizeRecord);
+          const vibes = getUniqueVibes(app.records);
+
+          renderVibeFilters(vibes);
+          renderList(true);
+          setLoading(false);
+        } catch (err) {
+          console.error(err);
+          setLoading(false);
+          els.loading.classList.add('hidden');
+          showError(err.message || 'Failed to fetch restaurants. Please check your connection.');
+        }
+      }
+
+      document.body.addEventListener('click', function (e) {
+        const row = e.target.closest('.list-item[data-url]');
+        if (row && row.dataset.url) {
+          window.open(row.dataset.url, '_blank', 'noopener,noreferrer');
+        }
+      });
+
+      document.body.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const row = e.target.closest('.list-item[data-url]');
+        if (row && row.dataset.url) {
+          e.preventDefault();
+          window.open(row.dataset.url, '_blank', 'noopener,noreferrer');
+        }
+      });
+
+      els.search.addEventListener('input', function (e) {
+        app.query = e.target.value;
+        renderList(true);
+      });
+
+      els.sort.addEventListener('change', function (e) {
+        app.sortKey = e.target.value;
+        renderList(true);
+      });
+
+      loadRestaurants();
+    })();
+  </script>
+</body>
+</html>

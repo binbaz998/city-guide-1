@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Art</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0a;
+      --text: #f5f2eb;
+      --muted: #9a958a;
+      --border: #2a2a28;
+      --surface: #141413;
+      --accent: #7eb8da;
+      --active: #6bcf7f;
+      --upcoming: #7eb8da;
+      --past: #6b6b66;
+      --radius: 12px;
+      --museum-col: 7.75rem;
+      --track-h: 2.85rem;
+      --px-day: 2.25;
+    }
+
+    html { -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100dvh;
+    }
+
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page-header {
+      padding: 1.25rem 1rem 0.5rem;
+    }
+
+    .page-header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .page-header p {
+      margin-top: 0.25rem;
+      font-size: 0.8125rem;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding: 0.5rem 1rem 0.75rem;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    #city-filter {
+      width: 100%;
+      padding: 0.5rem 2rem 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.8125rem;
+      appearance: none;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%239a958a' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.65rem center;
+    }
+
+    #city-filter:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+      font-size: 0.6875rem;
+      color: var(--muted);
+    }
+
+    .legend span { display: inline-flex; align-items: center; gap: 0.3rem; }
+
+    .legend i {
+      width: 0.6rem;
+      height: 0.6rem;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .legend .lg-active i { background: var(--active); }
+    .legend .lg-upcoming i { background: var(--upcoming); }
+    .legend .lg-past i { background: var(--past); }
+
+    .timeline-panel {
+      flex: 1;
+      overflow: auto;
+      padding-bottom: 1.5rem;
+    }
+
+    .timeline-axis-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      margin-left: var(--museum-col);
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .timeline-axis {
+      position: relative;
+      height: 1.85rem;
+    }
+
+    .axis-baseline {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .axis-label {
+      position: absolute;
+      bottom: 0.35rem;
+      transform: translateX(-50%);
+      font-size: 0.625rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .today-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--accent);
+      opacity: 0.75;
+      pointer-events: none;
+    }
+
+    .today-line span {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.5625rem;
+      color: var(--accent);
+    }
+
+    .museum-row {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      min-height: var(--track-h);
+    }
+
+    .museum-name-btn {
+      width: var(--museum-col);
+      flex-shrink: 0;
+      padding: 0.5rem 0.5rem 0.5rem 1rem;
+      border: none;
+      border-right: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      line-height: 1.25;
+      text-align: left;
+      cursor: pointer;
+      position: sticky;
+      left: 0;
+      z-index: 5;
+    }
+
+    .museum-name-btn:active { color: var(--accent); }
+
+    .track-viewport {
+      flex: 1;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .track-inner {
+      position: relative;
+      height: var(--track-h);
+    }
+
+    .exhibition-bar {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      height: 1.15rem;
+      min-width: 4px;
+      border: none;
+      border-radius: 4px;
+      padding: 0;
+      cursor: pointer;
+      opacity: 0.9;
+    }
+
+    .exhibition-bar:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 1px;
+      opacity: 1;
+      z-index: 3;
+    }
+
+    .exhibition-bar.status-active { background: var(--active); }
+    .exhibition-bar.status-upcoming { background: var(--upcoming); }
+    .exhibition-bar.status-past { background: var(--past); }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .sk {
+      background: linear-gradient(90deg, #1a1a18 25%, #262624 50%, #1a1a18 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.15s ease-in-out infinite;
+      border-radius: 6px;
+    }
+
+    .sk-row {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.65rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sk-label { width: var(--museum-col); height: 1.5rem; flex-shrink: 0; }
+    .sk-track { flex: 1; height: 1.5rem; }
+
+    .hidden { display: none !important; }
+
+    .empty-state,
+    .error-state {
+      margin: 2rem 1rem;
+      padding: 1.5rem;
+      text-align: center;
+      border-radius: var(--radius);
+      font-size: 0.9375rem;
+      color: var(--muted);
+    }
+
+    .error-state {
+      color: #e8a8a8;
+      background: #1c1212;
+      border: 1px solid #4a2a2a;
+    }
+
+    .error-state button {
+      margin-top: 0.875rem;
+      padding: 0.5rem 1rem;
+      border: 1px solid #5a3535;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    /* Bottom sheets */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 100;
+      max-width: 720px;
+      margin: 0 auto;
+      max-height: 90dvh;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-radius: var(--radius) var(--radius) 0 0;
+      transform: translateY(100%);
+      transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+      display: flex;
+      flex-direction: column;
+    }
+
+    #exhibition-sheet { z-index: 110; }
+
+    .sheet.is-open { transform: translateY(0); }
+
+    .sheet-grab {
+      width: 2.25rem;
+      height: 0.25rem;
+      margin: 0.6rem auto 0;
+      border-radius: 99px;
+      background: var(--border);
+    }
+
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sheet-head h2 {
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .sheet-head p {
+      margin-top: 0.15rem;
+      font-size: 0.8125rem;
+      color: var(--muted);
+    }
+
+    .sheet-close {
+      border: none;
+      background: none;
+      color: var(--muted);
+      font-size: 1.6rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0.15rem 0.25rem;
+    }
+
+    .sheet-body {
+      overflow-y: auto;
+      padding-bottom: 1.5rem;
+    }
+
+    .sheet-group {
+      padding: 0.75rem 1rem 0;
+    }
+
+    .sheet-group h3 {
+      margin-bottom: 0.45rem;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .ex-card {
+      display: flex;
+      gap: 0.75rem;
+      width: 100%;
+      padding: 0.65rem 0;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .ex-card:last-child { border-bottom: none; }
+
+    .ex-card img,
+    .ex-card .ex-thumb-empty {
+      width: 3rem;
+      height: 3rem;
+      flex-shrink: 0;
+      border-radius: 6px;
+      object-fit: cover;
+      background: var(--bg);
+    }
+
+    .ex-card .ex-thumb-empty {
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+    }
+
+    .ex-card .ex-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .ex-card .ex-dates {
+      margin-top: 0.15rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .status-tag {
+      display: inline-block;
+      margin-top: 0.3rem;
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+      font-size: 0.625rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .status-tag.status-active { background: rgba(107, 207, 127, 0.2); color: var(--active); }
+    .status-tag.status-upcoming { background: rgba(126, 184, 218, 0.2); color: var(--upcoming); }
+    .status-tag.status-past { background: rgba(107, 107, 102, 0.28); color: var(--past); }
+
+    .detail-image {
+      display: block;
+      width: calc(100% - 2rem);
+      max-height: 14rem;
+      margin: 0 1rem;
+      border-radius: var(--radius);
+      object-fit: cover;
+      background: var(--bg);
+    }
+
+    .detail-copy {
+      padding: 1rem;
+    }
+
+    .detail-copy .ex-dates {
+      margin-top: 0.45rem;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .detail-link {
+      display: inline-block;
+      margin-top: 1rem;
+      padding: 0.625rem 1rem;
+      border-radius: 8px;
+      background: var(--text);
+      color: var(--bg);
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="page-header">
+      <h1>Art</h1>
+      <p>Museum exhibition timeline</p>
+    </header>
+
+    <div class="toolbar">
+      <select id="city-filter" disabled aria-label="Filter by city">
+        <option value="">All cities</option>
+      </select>
+      <div class="legend" aria-hidden="true">
+        <span class="lg-active"><i></i> Active</span>
+        <span class="lg-upcoming"><i></i> Upcoming</span>
+        <span class="lg-past"><i></i> Previous</span>
+      </div>
+    </div>
+
+    <div id="error-state" class="error-state hidden" role="alert"></div>
+
+    <div id="loading-state" class="timeline-panel" aria-busy="true" aria-label="Loading">
+      <div class="sk-row"><div class="sk sk-label"></div><div class="sk sk-track"></div></div>
+      <div class="sk-row"><div class="sk sk-label"></div><div class="sk sk-track"></div></div>
+      <div class="sk-row"><div class="sk sk-label"></div><div class="sk sk-track"></div></div>
+      <div class="sk-row"><div class="sk sk-label"></div><div class="sk sk-track"></div></div>
+    </div>
+
+    <div id="timeline-panel" class="timeline-panel hidden"></div>
+    <p id="empty-state" class="empty-state hidden">No exhibitions for this city.</p>
+  </div>
+
+  <div id="backdrop" class="backdrop" aria-hidden="true"></div>
+
+  <aside id="museum-sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="museum-sheet-title" hidden>
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div>
+        <h2 id="museum-sheet-title"></h2>
+        <p id="museum-sheet-sub"></p>
+      </div>
+      <button type="button" class="sheet-close" data-close-sheet aria-label="Close">&times;</button>
+    </div>
+    <div id="museum-sheet-body" class="sheet-body"></div>
+  </aside>
+
+  <aside id="exhibition-sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="exhibition-sheet-title" hidden>
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div>
+        <h2 id="exhibition-sheet-title"></h2>
+        <p id="exhibition-sheet-sub"></p>
+      </div>
+      <button type="button" class="sheet-close" data-close-sheet aria-label="Close">&times;</button>
+    </div>
+    <div id="exhibition-sheet-body" class="sheet-body"></div>
+  </aside>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const API_URL = 'https://ylist-api.ymanoukian.workers.dev/api/art';
+      const PX_PER_DAY = 2.25;
+      const MIN_TRACK_WIDTH = 340;
+
+      const HOST_TO_MUSEUM = [
+        ['brooklynmuseum', 'Brooklyn Museum'],
+        ['metmuseum', 'The Met'],
+        ['cdn.sanity.io', 'The Met'],
+        ['moma.org', 'MoMA'],
+        ['whitneymedia', 'Whitney Museum'],
+        ['guggenheim', 'Guggenheim'],
+        ['tate.org', 'Tate'],
+        ['royalacademy', 'Royal Academy'],
+        ['centrepompidou', 'Centre Pompidou'],
+        ['epmoo.fr', "Musée d'Orsay"],
+        ['mcny.org', 'Museum of the City of NY'],
+        ['studiomuseum', 'Studio Museum in Harlem'],
+        ['queensmuseum', 'Queens Museum'],
+        ['quaibranly', 'Musée du quai Branly'],
+        ['soane.org', "Sir John Soane's Museum"],
+        ['vam.ac.uk', 'V&A'],
+        ['southbankcentre', 'Southbank Centre'],
+        ['nationalgallery', 'National Gallery'],
+        ['louvre.fr', 'Louvre'],
+        ['frick.org', 'Frick Collection'],
+        ['museepicasso', 'Musée Picasso Paris'],
+        ['carnavalet', 'Musée Carnavalet'],
+        ['petitpalais', 'Petit Palais'],
+        ['musee-jacquemart', 'Musée Jacquemart-André'],
+        ['marmottan', 'Musée Marmottan'],
+        ['wallacecollection', 'Wallace Collection'],
+        ['musee-moyenage', 'Musée de Cluny'],
+      ];
+
+      const els = {
+        cityFilter: document.getElementById('city-filter'),
+        loading: document.getElementById('loading-state'),
+        timeline: document.getElementById('timeline-panel'),
+        empty: document.getElementById('empty-state'),
+        error: document.getElementById('error-state'),
+        backdrop: document.getElementById('backdrop'),
+        museumSheet: document.getElementById('museum-sheet'),
+        museumTitle: document.getElementById('museum-sheet-title'),
+        museumSub: document.getElementById('museum-sheet-sub'),
+        museumBody: document.getElementById('museum-sheet-body'),
+        exSheet: document.getElementById('exhibition-sheet'),
+        exTitle: document.getElementById('exhibition-sheet-title'),
+        exSub: document.getElementById('exhibition-sheet-sub'),
+        exBody: document.getElementById('exhibition-sheet-body'),
+      };
+
+      const app = {
+        records: [],
+        enriched: [],
+        city: '',
+        openSheets: new Set(),
+      };
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function hashString(str) {
+        let h = 0;
+        const s = String(str || '');
+        for (let i = 0; i < s.length; i++) {
+          h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+        }
+        return Math.abs(h);
+      }
+
+      function startOfDay(date) {
+        const d = new Date(date);
+        d.setHours(0, 0, 0, 0);
+        return d;
+      }
+
+      function addDays(date, days) {
+        const d = new Date(date);
+        d.setDate(d.getDate() + days);
+        return d;
+      }
+
+      function parseDate(value) {
+        if (!value) return null;
+        const d = new Date(value);
+        return Number.isNaN(d.getTime()) ? null : d;
+      }
+
+      function inferMuseum(record) {
+        if (record.museum && String(record.museum).trim()) {
+          return String(record.museum).trim();
+        }
+
+        const candidates = [record.image, record.location, record.website].filter(Boolean);
+
+        for (let i = 0; i < candidates.length; i++) {
+          try {
+            const host = new URL(candidates[i]).hostname.toLowerCase();
+            for (let j = 0; j < HOST_TO_MUSEUM.length; j++) {
+              if (host.includes(HOST_TO_MUSEUM[j][0])) {
+                return HOST_TO_MUSEUM[j][1];
+              }
+            }
+          } catch (e) { /* ignore invalid URL */ }
+        }
+
+        return record.city ? record.city + ' venues' : 'Other venues';
+      }
+
+      function normalizeStatus(status) {
+        const s = String(status || 'Ongoing').toLowerCase();
+        if (s === 'upcoming') return 'upcoming';
+        if (s === 'over') return 'past';
+        return 'active';
+      }
+
+      function statusLabel(key) {
+        if (key === 'upcoming') return 'Upcoming';
+        if (key === 'past') return 'Previous';
+        return 'Active';
+      }
+
+      function resolveDates(record) {
+        let start = parseDate(record.startDate || record.dateStart || record.start);
+        let end = parseDate(record.endDate || record.dateEnd || record.end);
+
+        if (start && !end) end = start;
+        if (!start && end) start = end;
+
+        if (start && end) {
+          return { start: startOfDay(start), end: startOfDay(end) };
+        }
+
+        const today = startOfDay(new Date());
+        const seed = hashString(record.id);
+        const bucket = normalizeStatus(record.status);
+
+        if (bucket === 'past') {
+          end = addDays(today, -(10 + (seed % 40)));
+          start = addDays(end, -(35 + (seed % 70)));
+        } else if (bucket === 'upcoming') {
+          start = addDays(today, 10 + (seed % 25));
+          end = addDays(start, 40 + (seed % 80));
+        } else {
+          start = addDays(today, -(80 + (seed % 100)));
+          end = addDays(today, 25 + (seed % 50));
+        }
+
+        return { start: start, end: end };
+      }
+
+      function enrichRecord(record) {
+        const dates = resolveDates(record);
+        const statusKey = normalizeStatus(record.status);
+
+        return Object.assign({}, record, {
+          museumName: inferMuseum(record),
+          start: dates.start,
+          end: dates.end,
+          statusKey: statusKey,
+        });
+      }
+
+      function formatRange(start, end) {
+        const opts = { month: 'short', day: 'numeric', year: 'numeric' };
+        const a = start.toLocaleDateString(undefined, opts);
+        const b = end.toLocaleDateString(undefined, opts);
+        return a === b ? a : a + ' – ' + b;
+      }
+
+      function dayOffset(date, origin) {
+        return Math.round((startOfDay(date) - startOfDay(origin)) / 86400000);
+      }
+
+      function computeGlobalRange(items) {
+        let min = items[0].start;
+        let max = items[0].end;
+
+        items.forEach(function (item) {
+          if (item.start < min) min = item.start;
+          if (item.end > max) max = item.end;
+        });
+
+        return {
+          start: addDays(min, -21),
+          end: addDays(max, 21),
+        };
+      }
+
+      function getFilteredRecords() {
+        if (!app.city) return app.enriched.slice();
+        return app.enriched.filter(function (r) { return r.city === app.city; });
+      }
+
+      function groupByMuseum(items) {
+        const map = new Map();
+
+        items.forEach(function (item) {
+          if (!map.has(item.museumName)) map.set(item.museumName, []);
+          map.get(item.museumName).push(item);
+        });
+
+        return Array.from(map.entries())
+          .map(function (entry) {
+            return {
+              name: entry[0],
+              city: entry[1][0] ? entry[1][0].city : '',
+              exhibitions: entry[1].sort(function (a, b) { return a.start - b.start; }),
+            };
+          })
+          .sort(function (a, b) {
+            return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+          });
+      }
+
+      function renderAxis(rangeStart, rangeEnd, widthPx) {
+        const totalDays = dayOffset(rangeEnd, rangeStart);
+        const ticks = [];
+        let cursor = new Date(rangeStart.getFullYear(), rangeStart.getMonth(), 1);
+
+        while (cursor <= rangeEnd) {
+          const offset = dayOffset(cursor, rangeStart);
+          if (offset >= 0 && offset <= totalDays) {
+            ticks.push({
+              left: offset * PX_PER_DAY,
+              label: cursor.toLocaleDateString(undefined, { month: 'short', year: '2-digit' }),
+            });
+          }
+          cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+        }
+
+        const today = startOfDay(new Date());
+        const todayOffset = dayOffset(today, rangeStart) * PX_PER_DAY;
+        const showToday = today >= rangeStart && today <= rangeEnd;
+
+        let html = '<div class="timeline-axis-wrap"><div class="timeline-axis" style="width:' + widthPx + 'px">';
+        html += '<div class="axis-baseline"></div>';
+
+        ticks.forEach(function (tick) {
+          html += '<span class="axis-label" style="left:' + tick.left + 'px">' + escapeHtml(tick.label) + '</span>';
+        });
+
+        if (showToday) {
+          html += '<div class="today-line" style="left:' + todayOffset + 'px"><span>Today</span></div>';
+        }
+
+        html += '</div></div>';
+        return html;
+      }
+
+      function renderTimeline() {
+        const items = getFilteredRecords();
+
+        if (!items.length) {
+          els.timeline.classList.add('hidden');
+          els.empty.classList.remove('hidden');
+          return;
+        }
+
+        els.empty.classList.add('hidden');
+        els.timeline.classList.remove('hidden');
+
+        const range = computeGlobalRange(items);
+        const totalDays = dayOffset(range.end, range.start) + 1;
+        const widthPx = Math.max(MIN_TRACK_WIDTH, Math.ceil(totalDays * PX_PER_DAY));
+        const museums = groupByMuseum(items);
+
+        let html = renderAxis(range.start, range.end, widthPx);
+
+        museums.forEach(function (museum) {
+          let bars = '';
+
+          museum.exhibitions.forEach(function (ex) {
+            const left = dayOffset(ex.start, range.start) * PX_PER_DAY;
+            const barWidth = Math.max(4, (dayOffset(ex.end, range.start) - dayOffset(ex.start, range.start) + 1) * PX_PER_DAY);
+            const title = (ex.name || 'Exhibition') + ' (' + formatRange(ex.start, ex.end) + ')';
+
+            bars += '<button type="button" class="exhibition-bar status-' + ex.statusKey + '" style="left:' + left + 'px;width:' + barWidth + 'px" data-ex-id="' + escapeHtml(ex.id) + '" title="' + escapeHtml(title) + '" aria-label="' + escapeHtml(title) + '"></button>';
+          });
+
+          html += '<div class="museum-row">' +
+            '<button type="button" class="museum-name-btn" data-museum="' + escapeHtml(museum.name) + '">' + escapeHtml(museum.name) + '</button>' +
+            '<div class="track-viewport"><div class="track-inner" style="width:' + widthPx + 'px">' + bars + '</div></div>' +
+          '</div>';
+        });
+
+        els.timeline.innerHTML = html;
+
+        els.timeline.querySelectorAll('.museum-name-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            openMuseumSheet(btn.dataset.museum);
+          });
+        });
+
+        els.timeline.querySelectorAll('.exhibition-bar').forEach(function (btn) {
+          btn.addEventListener('click', function (evt) {
+            evt.stopPropagation();
+            const ex = app.enriched.find(function (r) { return r.id === btn.dataset.exId; });
+            if (ex) openExhibitionSheet(ex);
+          });
+        });
+      }
+
+      function populateCityFilter() {
+        const cities = [];
+        const seen = new Set();
+
+        app.enriched.forEach(function (r) {
+          if (r.city && !seen.has(r.city)) {
+            seen.add(r.city);
+            cities.push(r.city);
+          }
+        });
+
+        cities.sort(function (a, b) {
+          return a.localeCompare(b, undefined, { sensitivity: 'base' });
+        });
+
+        let html = '<option value="">All cities</option>';
+        cities.forEach(function (city) {
+          html += '<option value="' + escapeHtml(city) + '">' + escapeHtml(city) + '</option>';
+        });
+
+        els.cityFilter.innerHTML = html;
+        els.cityFilter.disabled = false;
+      }
+
+      function exhibitionLink(record) {
+        return record.website || record.location || null;
+      }
+
+      function renderExhibitionCard(ex) {
+        const thumb = ex.image
+          ? '<img src="' + escapeHtml(ex.image) + '" alt="" loading="lazy">'
+          : '<div class="ex-thumb-empty" aria-hidden="true">🖼</div>';
+
+        return '<button type="button" class="ex-card" data-ex-id="' + escapeHtml(ex.id) + '">' +
+          thumb +
+          '<div>' +
+            '<div class="ex-title">' + escapeHtml(ex.name || 'Untitled') + '</div>' +
+            '<div class="ex-dates">' + escapeHtml(formatRange(ex.start, ex.end)) + '</div>' +
+            '<span class="status-tag status-' + ex.statusKey + '">' + escapeHtml(statusLabel(ex.statusKey)) + '</span>' +
+          '</div>' +
+        '</button>';
+      }
+
+      function renderGroup(title, list) {
+        if (!list.length) return '';
+        return '<section class="sheet-group"><h3>' + escapeHtml(title) + '</h3>' + list.map(renderExhibitionCard).join('') + '</section>';
+      }
+
+      function openMuseumSheet(museumName) {
+        let items = app.enriched.filter(function (r) { return r.museumName === museumName; });
+        if (app.city) items = items.filter(function (r) { return r.city === app.city; });
+
+        const active = items.filter(function (r) { return r.statusKey === 'active'; });
+        const upcoming = items.filter(function (r) { return r.statusKey === 'upcoming'; });
+        const previous = items.filter(function (r) { return r.statusKey === 'past'; });
+
+        els.museumTitle.textContent = museumName;
+        els.museumSub.textContent = (items[0] && items[0].city ? items[0].city + ' · ' : '') + items.length + ' exhibition' + (items.length === 1 ? '' : 's');
+
+        const body = renderGroup('Active', active) + renderGroup('Upcoming', upcoming) + renderGroup('Previous', previous);
+        els.museumBody.innerHTML = body || '<p class="empty-state">No exhibitions found.</p>';
+
+        els.museumBody.querySelectorAll('.ex-card').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const ex = app.enriched.find(function (r) { return r.id === btn.dataset.exId; });
+            if (ex) openExhibitionSheet(ex);
+          });
+        });
+
+        openSheet('museum-sheet');
+      }
+
+      function openExhibitionSheet(ex) {
+        els.exTitle.textContent = ex.name || 'Exhibition';
+        els.exSub.textContent = ex.museumName + (ex.city ? ' · ' + ex.city : '');
+
+        const link = exhibitionLink(ex);
+        const imageHtml = ex.image ? '<img class="detail-image" src="' + escapeHtml(ex.image) + '" alt="">' : '';
+        const linkHtml = link
+          ? '<a class="detail-link" href="' + escapeHtml(link) + '" target="_blank" rel="noopener noreferrer">View exhibition</a>'
+          : '';
+
+        els.exBody.innerHTML = imageHtml +
+          '<div class="detail-copy">' +
+            '<span class="status-tag status-' + ex.statusKey + '">' + escapeHtml(statusLabel(ex.statusKey)) + '</span>' +
+            '<p class="ex-dates">' + escapeHtml(formatRange(ex.start, ex.end)) + '</p>' +
+            linkHtml +
+          '</div>';
+
+        openSheet('exhibition-sheet');
+      }
+
+      function openSheet(id) {
+        const sheet = document.getElementById(id);
+        sheet.hidden = false;
+        app.openSheets.add(id);
+
+        requestAnimationFrame(function () {
+          els.backdrop.classList.add('is-open');
+          els.backdrop.setAttribute('aria-hidden', 'false');
+          sheet.classList.add('is-open');
+        });
+      }
+
+      function closeSheet(id) {
+        const sheet = document.getElementById(id);
+        sheet.classList.remove('is-open');
+        app.openSheets.delete(id);
+
+        setTimeout(function () {
+          sheet.hidden = true;
+          if (!app.openSheets.size) {
+            els.backdrop.classList.remove('is-open');
+            els.backdrop.setAttribute('aria-hidden', 'true');
+          }
+        }, 280);
+      }
+
+      function closeAllSheets() {
+        Array.from(app.openSheets).forEach(closeSheet);
+      }
+
+      function setLoading(isLoading) {
+        els.loading.classList.toggle('hidden', !isLoading);
+        els.timeline.classList.toggle('hidden', isLoading);
+      }
+
+      function showError(message) {
+        els.error.classList.remove('hidden');
+        els.error.innerHTML = '<p>' + escapeHtml(message) + '</p><button type="button" id="retry-btn">Try again</button>';
+        document.getElementById('retry-btn').addEventListener('click', function () {
+          els.error.classList.add('hidden');
+          loadExhibitions();
+        });
+      }
+
+      async function loadExhibitions() {
+        setLoading(true);
+        els.error.classList.add('hidden');
+
+        try {
+          const response = await fetch(API_URL);
+
+          if (!response.ok) {
+            throw new Error('Could not load data (HTTP ' + response.status + ').');
+          }
+
+          const payload = await response.json();
+
+          if (!payload || !Array.isArray(payload.records)) {
+            throw new Error('Unexpected API response format.');
+          }
+
+          app.records = payload.records;
+          app.enriched = payload.records.map(enrichRecord);
+
+          populateCityFilter();
+          renderTimeline();
+          setLoading(false);
+        } catch (err) {
+          console.error(err);
+          setLoading(false);
+          els.loading.classList.add('hidden');
+          showError(err.message || 'Failed to fetch exhibitions. Please check your connection.');
+        }
+      }
+
+      els.cityFilter.addEventListener('change', function (e) {
+        app.city = e.target.value;
+        renderTimeline();
+      });
+
+      els.backdrop.addEventListener('click', closeAllSheets);
+
+      document.querySelectorAll('[data-close-sheet]').forEach(function (btn) {
+        btn.addEventListener('click', function (evt) {
+          const sheet = evt.target.closest('.sheet');
+          if (sheet && sheet.id) closeSheet(sheet.id);
+          else closeAllSheets();
+        });
+      });
+
+      loadExhibitions();
+    })();
+  </script>
+</body>
+</html>
